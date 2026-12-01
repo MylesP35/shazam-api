@@ -25,13 +25,13 @@ async def recognize(file: UploadFile = File(...)):
         out = await shazam.recognize(tmp_path)
         track = out.get("track", {})
         matches = out.get("matches", [])
-        offset = matches[0].get("offset", 0) if matches else 0
+        offset = float(matches.get("offset", 0)) if matches and isinstance(matches, dict) else 0.0
         return {
             "title": track.get("title"),
             "artist": track.get("subtitle"),
             "offset": offset
         }
     except Exception as e:
-        return {"error": str(e), "title": None, "artist": None, "offset": 0}
+        return {"error": str(e), "title": None, "artist": None, "offset": 0.0}
     finally:
         os.remove(tmp_path)
