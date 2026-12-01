@@ -14,9 +14,13 @@ app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 shazam = Shazam()
 
+@app.get("/")
+async def health():
+    return {"status": "ok"}
+
 @app.post("/recognize")
 async def recognize(file: UploadFile = File(...)):
-    ext = os.path.splitext(file.filename or "audio.webm") or ".webm"
+    ext = os.path.splitext(file.filename or "audio.webm")[1] or ".webm"
     data = await file.read()
     with tempfile.NamedTemporaryFile(delete=False, suffix=ext) as tmp:
         tmp.write(data)
@@ -25,7 +29,8 @@ async def recognize(file: UploadFile = File(...)):
         out = await shazam.recognize(tmp_path)
         track = out.get("track", {})
         matches = out.get("matches", [])
-        offset = float(matches.get("offset", 0)) if matches and isinstance(matches, dict) else 0.0
+        first_match = matches[0] if isinstance(matches, list) and len(matches) > 0 else {}
+        offset = float(first_match.get("offset", 0))
         return {
             "title": track.get("title"),
             "artist": track.get("subtitle"),
