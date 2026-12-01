@@ -1,7 +1,15 @@
+import os
+import imageio_ffmpeg
+
+# Add bundled ffmpeg to system PATH before importing shazamio
+ffmpeg_path = imageio_ffmpeg.get_ffmpeg_exe()
+os.environ["PATH"] += os.pathsep + os.path.dirname(ffmpeg_path)
+os.environ["FFMPEG_BINARY"] = ffmpeg_path
+
 from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from shazamio import Shazam
-import tempfile, os
+import tempfile
 
 app = FastAPI()
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -19,5 +27,7 @@ async def recognize(file: UploadFile = File(...)):
             "title": track.get("title"),
             "artist": track.get("subtitle")
         }
+    except Exception as e:
+        return {"error": str(e), "title": None, "artist": None}
     finally:
         os.remove(tmp_path)
